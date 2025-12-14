@@ -10,15 +10,16 @@ from util.img_utils import clear_color
 from .posterior_mean_variance import get_mean_processor, get_var_processor
 
 
-
 __SAMPLER__ = {}
+
 
 def register_sampler(name: str):
     def wrapper(cls):
         if __SAMPLER__.get(name, None):
-            raise NameError(f"Name {name} is already registered!") 
+            raise NameError(f"Name {name} is already registered!")
         __SAMPLER__[name] = cls
         return cls
+
     return wrapper
 
 
@@ -28,46 +29,41 @@ def get_sampler(name: str):
     return __SAMPLER__[name]
 
 
-def create_sampler(sampler,
-                   steps,
-                   noise_schedule,
-                   model_mean_type,
-                   model_var_type,
-                   dynamic_threshold,
-                   clip_denoised,
-                   rescale_timesteps,
-                   timestep_respacing=""):
-    
+def create_sampler(
+    sampler,
+    steps,
+    noise_schedule,
+    model_mean_type,
+    model_var_type,
+    dynamic_threshold,
+    clip_denoised,
+    rescale_timesteps,
+    timestep_respacing="",
+):
     sampler = get_sampler(name=sampler)
-    
+
     betas = get_named_beta_schedule(noise_schedule, steps)
     if not timestep_respacing:
         timestep_respacing = [steps]
-         
-    return sampler(use_timesteps=space_timesteps(steps, timestep_respacing),
-                   betas=betas,
-                   model_mean_type=model_mean_type,
-                   model_var_type=model_var_type,
-                   dynamic_threshold=dynamic_threshold,
-                   clip_denoised=clip_denoised, 
-                   rescale_timesteps=rescale_timesteps)
+
+    return sampler(
+        use_timesteps=space_timesteps(steps, timestep_respacing),
+        betas=betas,
+        model_mean_type=model_mean_type,
+        model_var_type=model_var_type,
+        dynamic_threshold=dynamic_threshold,
+        clip_denoised=clip_denoised,
+        rescale_timesteps=rescale_timesteps,
+    )
 
 
 class GaussianDiffusion:
-    def __init__(self,
-                 betas,
-                 model_mean_type,
-                 model_var_type,
-                 dynamic_threshold,
-                 clip_denoised,
-                 rescale_timesteps
-                 ):
-
+    def __init__(self, betas, model_mean_type, model_var_type, dynamic_threshold, clip_denoised, rescale_timesteps):
         # use float64 for accuracy.
         betas = np.array(betas, dtype=np.float64)
         self.betas = betas
         assert self.betas.ndim == 1, "betas must be 1-D"
-        assert (0 < self.betas).all() and (self.betas <=1).all(), "betas must be in (0..1]"
+        assert (0 < self.betas).all() and (self.betas <= 1).all(), "betas must be in (0..1]"
 
         self.num_timesteps = int(self.betas.shape[0])
         self.rescale_timesteps = rescale_timesteps
@@ -86,30 +82,18 @@ class GaussianDiffusion:
         self.sqrt_recipm1_alphas_cumprod = np.sqrt(1.0 / self.alphas_cumprod - 1)
 
         # calculations for posterior q(x_{t-1} | x_t, x_0)
-        self.posterior_variance = (
-            betas * (1.0 - self.alphas_cumprod_prev) / (1.0 - self.alphas_cumprod)
-        )
+        self.posterior_variance = betas * (1.0 - self.alphas_cumprod_prev) / (1.0 - self.alphas_cumprod)
         # log calculation clipped because the posterior variance is 0 at the
         # beginning of the diffusion chain.
-        self.posterior_log_variance_clipped = np.log(
-            np.append(self.posterior_variance[1], self.posterior_variance[1:])
-        )
-        self.posterior_mean_coef1 = (
-            betas * np.sqrt(self.alphas_cumprod_prev) / (1.0 - self.alphas_cumprod)
-        )
-        self.posterior_mean_coef2 = (
-            (1.0 - self.alphas_cumprod_prev)
-            * np.sqrt(alphas)
-            / (1.0 - self.alphas_cumprod)
+        self.posterior_log_variance_clipped = np.log(np.append(self.posterior_variance[1], self.posterior_variance[1:]))
+        self.posterior_mean_coef1 = betas * np.sqrt(self.alphas_cumprod_prev) / (1.0 - self.alphas_cumprod)
+        self.posterior_mean_coef2 = (1.0 - self.alphas_cumprod_prev) * np.sqrt(alphas) / (1.0 - self.alphas_cumprod)
+
+        self.mean_processor = get_mean_processor(
+            model_mean_type, betas=betas, dynamic_threshold=dynamic_threshold, clip_denoised=clip_denoised
         )
 
-        self.mean_processor = get_mean_processor(model_mean_type,
-                                                 betas=betas,
-                                                 dynamic_threshold=dynamic_threshold,
-                                                 clip_denoised=clip_denoised)    
-    
-        self.var_processor = get_var_processor(model_var_type,
-                                               betas=betas)
+        self.var_processor = get_var_processor(model_var_type, betas=betas)
 
     def q_mean_variance(self, x_start, t):
         """
@@ -152,16 +136,10 @@ class GaussianDiffusion:
         ######################
         return posterior_mean, posterior_variance, posterior_log_variance_clipped
 
-    def p_sample_loop(self,
-                      model,
-                      x_start,
-                      measurement,
-                      measurement_cond_fn,
-                      record,
-                      save_root):
+    def p_sample_loop(self, model, x_start, measurement, measurement_cond_fn, record, save_root):
         """
         The function used for sampling from noise.
-        """ 
+        """
         img = x_start
         device = x_start.device
 
@@ -171,33 +149,34 @@ class GaussianDiffusion:
             # Your code
             ######################
             img = img.detach_()
-           
-            pbar.set_postfix({'distance': distance.item()}, refresh=False)
+
+            pbar.set_postfix({"distance": distance.item()}, refresh=False)
             if record:
                 if idx % 10 == 0:
                     file_path = os.path.join(save_root, f"progress/x_{str(idx).zfill(4)}.png")
                     plt.imsave(file_path, clear_color(img))
 
-        return img       
-        
+        return img
 
     def p_mean_variance(self, model, x, t):
         ######################
         # Your code
         ######################
-        
+
         assert model_mean.shape == model_log_variance.shape == pred_xstart.shape == x.shape
 
-        return {'mean': model_mean,
-                'variance': model_variance,
-                'log_variance': model_log_variance,
-                'pred_xstart': pred_xstart}
+        return {
+            "mean": model_mean,
+            "variance": model_variance,
+            "log_variance": model_log_variance,
+            "pred_xstart": pred_xstart,
+        }
 
-    
     def _scale_timesteps(self, t):
         if self.rescale_timesteps:
             return t.float() * (1000.0 / self.num_timesteps)
         return t
+
 
 def space_timesteps(num_timesteps, section_counts):
     """
@@ -224,13 +203,11 @@ def space_timesteps(num_timesteps, section_counts):
             for i in range(1, num_timesteps):
                 if len(range(0, num_timesteps, i)) == desired_count:
                     return set(range(0, num_timesteps, i))
-            raise ValueError(
-                f"cannot create exactly {num_timesteps} steps with an integer stride"
-            )
+            raise ValueError(f"cannot create exactly {num_timesteps} steps with an integer stride")
         section_counts = [int(x) for x in section_counts.split(",")]
     elif isinstance(section_counts, int):
         section_counts = [section_counts]
-    
+
     size_per = num_timesteps // len(section_counts)
     extra = num_timesteps % len(section_counts)
     start_idx = 0
@@ -238,9 +215,7 @@ def space_timesteps(num_timesteps, section_counts):
     for i, section_count in enumerate(section_counts):
         size = size_per + (1 if i < extra else 0)
         if size < section_count:
-            raise ValueError(
-                f"cannot divide section of {size} steps into {section_count}"
-            )
+            raise ValueError(f"cannot divide section of {size} steps into {section_count}")
         if section_count <= 1:
             frac_stride = 1
         else:
@@ -279,14 +254,10 @@ class SpacedDiffusion(GaussianDiffusion):
         kwargs["betas"] = np.array(new_betas)
         super().__init__(**kwargs)
 
-    def p_mean_variance(
-        self, model, *args, **kwargs
-    ):  # pylint: disable=signature-differs
+    def p_mean_variance(self, model, *args, **kwargs):  # pylint: disable=signature-differs
         return super().p_mean_variance(self._wrap_model(model), *args, **kwargs)
 
-    def training_losses(
-        self, model, *args, **kwargs
-    ):  # pylint: disable=signature-differs
+    def training_losses(self, model, *args, **kwargs):  # pylint: disable=signature-differs
         return super().training_losses(self._wrap_model(model), *args, **kwargs)
 
     def condition_mean(self, cond_fn, *args, **kwargs):
@@ -298,9 +269,7 @@ class SpacedDiffusion(GaussianDiffusion):
     def _wrap_model(self, model):
         if isinstance(model, _WrappedModel):
             return model
-        return _WrappedModel(
-            model, self.timestep_map, self.rescale_timesteps, self.original_num_steps
-        )
+        return _WrappedModel(model, self.timestep_map, self.rescale_timesteps, self.original_num_steps)
 
     def _scale_timesteps(self, t):
         # Scaling is done by the wrapped model.
@@ -322,23 +291,23 @@ class _WrappedModel:
         return self.model(x, new_ts, **kwargs)
 
 
-@register_sampler(name='ddpm')
+@register_sampler(name="ddpm")
 class DDPM(SpacedDiffusion):
     def p_sample(self, model, x, t):
         ######################
         # Your code
         ######################
 
-        return {'sample': sample, 'pred_xstart': out['pred_xstart']}
-    
+        return {"sample": sample, "pred_xstart": out["pred_xstart"]}
 
-@register_sampler(name='ddim')
+
+@register_sampler(name="ddim")
 class DDIM(SpacedDiffusion):
     def p_sample(self, model, x, t, eta=0.0):
         ######################
         # Your code
         ######################
-        
+
         return {"sample": sample, "pred_xstart": out["pred_xstart"]}
 
     def predict_eps_from_x_start(self, x_t, t, pred_xstart):
@@ -350,6 +319,7 @@ class DDIM(SpacedDiffusion):
 # =================
 # Helper functions
 # =================
+
 
 def get_named_beta_schedule(schedule_name, num_diffusion_timesteps):
     """
@@ -366,9 +336,7 @@ def get_named_beta_schedule(schedule_name, num_diffusion_timesteps):
         scale = 1000 / num_diffusion_timesteps
         beta_start = scale * 0.0001
         beta_end = scale * 0.02
-        return np.linspace(
-            beta_start, beta_end, num_diffusion_timesteps, dtype=np.float64
-        )
+        return np.linspace(beta_start, beta_end, num_diffusion_timesteps, dtype=np.float64)
     elif schedule_name == "cosine":
         return betas_for_alpha_bar(
             num_diffusion_timesteps,
@@ -397,9 +365,11 @@ def betas_for_alpha_bar(num_diffusion_timesteps, alpha_bar, max_beta=0.999):
         betas.append(min(1 - alpha_bar(t2) / alpha_bar(t1), max_beta))
     return np.array(betas)
 
+
 # ================
 # Helper function
 # ================
+
 
 def extract_and_expand(array, time, target):
     array = torch.from_numpy(array).to(target.device)[time].float()
@@ -413,7 +383,7 @@ def expand_as(array, target):
         array = torch.from_numpy(array)
     elif isinstance(array, np.float):
         array = torch.tensor([array])
-   
+
     while array.ndim < target.ndim:
         array = array.unsqueeze(-1)
 

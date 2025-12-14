@@ -20,7 +20,7 @@ dependencies = [
 
 
 [tool.setuptools.packages.find]
-include = ["src"]
+include = ["guided_diffusion"]
 
 [tool.uv]
 package = true

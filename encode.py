@@ -6,6 +6,7 @@ import io
 import numpy as np
 import argparse
 
+
 def png_file_to_base64(path: str) -> str:
     # Lossless PNG -> base64 string
     img = Image.open(path).convert("RGB")
@@ -14,6 +15,7 @@ def png_file_to_base64(path: str) -> str:
     # if compress:
     # raw = zlib.compress(raw, level=9)
     return base64.b64encode(raw).decode("ascii")
+
 
 def make_csv_from_dir(
     img_dir: str,
@@ -57,23 +59,16 @@ def make_csv_from_dir(
             b64 = png_file_to_base64(path)
             writer.writerow({"id": idx, "data": b64})
 
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        '--img_dir',
-        type=str,
-        required=True,
-        help="Directory containing images named like 69000.png, 69001.png, ..."
+        "--img_dir", type=str, required=True, help="Directory containing images named like 69000.png, 69001.png, ..."
     )
-    parser.add_argument(
-        '--sub_filename',
-        type=str,
-        default='submission.csv',
-        help="Output CSV filename."
-    )
+    parser.add_argument("--sub_filename", type=str, default="submission.csv", help="Output CSV filename.")
     args = parser.parse_args()
     make_csv_from_dir(
-        img_dir=args.img_dir,     # <- your directory
+        img_dir=args.img_dir,  # <- your directory
         out_csv_path=args.sub_filename,
         start_num=69000,
         end_num=69999,
