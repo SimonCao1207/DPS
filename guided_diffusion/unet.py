@@ -1,24 +1,22 @@
-from abc import abstractmethod
-
+import functools
 import math
+from abc import abstractmethod
 
 import numpy as np
 import torch as th
 import torch.nn as nn
 import torch.nn.functional as F
-import functools
 
 from .fp16_util import convert_module_to_f16, convert_module_to_f32
 from .nn import (
+    avg_pool_nd,
     checkpoint,
     conv_nd,
     linear,
-    avg_pool_nd,
-    zero_module,
     normalization,
     timestep_embedding,
+    zero_module,
 )
-
 
 NUM_CLASSES = 1000
 
@@ -1081,7 +1079,7 @@ def cal_gradient_penalty(netD, real_data, fake_data, device, type="mixed", const
             )
             interpolatesv = alpha * real_data + ((1 - alpha) * fake_data)
         else:
-            raise NotImplementedError("{} not implemented".format(type))
+            raise NotImplementedError(f"{type} not implemented")
         interpolatesv.requires_grad_(True)
         disc_interpolates = netD(interpolatesv)
         gradients = th.autograd.grad(

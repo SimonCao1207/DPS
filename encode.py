@@ -1,10 +1,10 @@
-import os
+import argparse
 import base64
 import csv
-from PIL import Image
-import io
+import os
+
 import numpy as np
-import argparse
+from PIL import Image
 
 
 def png_file_to_base64(path: str) -> str:

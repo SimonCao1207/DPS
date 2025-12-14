@@ -1,14 +1,13 @@
 import math
 import os
-from functools import partial
+
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
 from tqdm.auto import tqdm
-
 from util.img_utils import clear_color
-from .posterior_mean_variance import get_mean_processor, get_var_processor
 
+from .posterior_mean_variance import get_mean_processor, get_var_processor
 
 __SAMPLER__ = {}
 

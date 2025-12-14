@@ -1,9 +1,9 @@
+from collections.abc import Callable
 from glob import glob
+
 from PIL import Image
-from typing import Callable, Optional
 from torch.utils.data import DataLoader
 from torchvision.datasets import VisionDataset
-
 
 __DATASET__ = {}
 
@@ -31,7 +31,7 @@ def get_dataloader(dataset: VisionDataset, batch_size: int, num_workers: int, tr
 
 @register_dataset(name="ffhq")
 class FFHQDataset(VisionDataset):
-    def __init__(self, root: str, transforms: Optional[Callable] = None):
+    def __init__(self, root: str, transforms: Callable | None = None):
         super().__init__(root, transforms)
 
         self.fpaths = sorted(glob(root + "/**/*.png", recursive=True))

@@ -2,14 +2,14 @@
 
 from abc import ABC, abstractmethod
 from functools import partial
+
 import yaml
 from torch.nn import functional as F
 from torchvision import torch
-# from motionblur.motionblur import Kernel
-
-from util.resizer import Resizer
 from util.img_utils import Blurkernel, fft2_m
 
+# from motionblur.motionblur import Kernel
+from util.resizer import Resizer
 
 # =================
 # Operation classes
@@ -186,7 +186,7 @@ class NonlinearBlurOperator(NonLinearOperator):
         """
         from bkse.models.kernel_encoding.kernel_wizard import KernelWizard
 
-        with open(opt_yml_path, "r") as f:
+        with open(opt_yml_path) as f:
             opt = yaml.safe_load(f)["KernelWizard"]
             model_path = opt["pretrained"]
         blur_model = KernelWizard(opt)
