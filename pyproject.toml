@@ -1,0 +1,55 @@
+[project]
+name = "dps"
+version = "0.0.1"
+description = "diffusion posterior sampling"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "einops>=0.8.1", # more general tensor operations
+    "jaxtyping>=0.3.0", # type hints for pytorch/jax/numpy
+    "numpy",
+    "ruff>=0.12.0",
+    "ipykernel>=6.29.5",
+    "pandas>=2.3.0",
+    "wandb>=0.21.0",
+    "transformers>=4.53.2",
+    "datasets<=3.6.0",
+    "torchvision>=0.21.0",
+    "torch>=2.6.0",
+]
+
+
+[tool.setuptools.packages.find]
+include = ["src"]
+
+[tool.uv]
+package = true
+python-preference = "managed"
+
+[tool.uv.sources]
+torchvision = { index = "pytorch-cu118" }
+torch = { index = "pytorch-cu118" }
+
+[[tool.uv.index]]
+name = "pytorch-cu118"
+url = "https://download.pytorch.org/whl/cu118"
+explicit = true
+
+[tool.pytest.ini_options]
+log_cli = true
+log_cli_level = "WARNING"
+addopts = "-s"
+
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint.extend-per-file-ignores]
+# Also ignore `E402` in all `__init__.py` files.
+"__init__.py" = ["E402", "F401", "F403", "E501"]
+
+[tool.ruff.lint]
+extend-select = ["UP"]
+ignore = [
+    "F722"
+]
